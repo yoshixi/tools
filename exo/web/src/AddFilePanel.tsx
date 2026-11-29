@@ -13,6 +13,9 @@ export default function AddFilePanel({ open, onClose, onOpened }: Props) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  // Native dialogs open on the machine exo runs on; the server says whether
+  // this browser is there (false through Tailscale Serve from another Mac).
+  const [nativeDialogs, setNativeDialogs] = useState(true);
 
   useEffect(() => {
     if (!open) return;
@@ -23,8 +26,9 @@ export default function AddFilePanel({ open, onClose, onOpened }: Props) {
     void (async () => {
       try {
         const res = await fetch("/api/status");
-        const body = (await res.json()) as { cwd?: string };
+        const body = (await res.json()) as { cwd?: string; nativeDialogs?: boolean };
         setServerCwd(body.cwd ?? null);
+        setNativeDialogs(body.nativeDialogs !== false);
       } catch (err) {
         setLocalError(err instanceof Error ? err.message : String(err));
       }
@@ -178,22 +182,31 @@ export default function AddFilePanel({ open, onClose, onOpened }: Props) {
       >
         <summary>More options</summary>
         <div className="add-more-body">
-          <button
-            type="button"
-            className="add-secondary-btn"
-            disabled={busy}
-            onClick={() => void chooseFolderFromFinder()}
-          >
-            Choose folder…
-          </button>
-          <button
-            type="button"
-            className="add-secondary-btn"
-            disabled={busy}
-            onClick={() => void openExistingFromFinder()}
-          >
-            Open existing…
-          </button>
+          {nativeDialogs ? (
+            <>
+              <button
+                type="button"
+                className="add-secondary-btn"
+                disabled={busy}
+                onClick={() => void chooseFolderFromFinder()}
+              >
+                Choose folder…
+              </button>
+              <button
+                type="button"
+                className="add-secondary-btn"
+                disabled={busy}
+                onClick={() => void openExistingFromFinder()}
+              >
+                Open existing…
+              </button>
+            </>
+          ) : (
+            <p className="add-hint">
+              Folder and file pickers open on the machine running exo, so they
+              are hidden here. Type a name above to create a drawing.
+            </p>
+          )}
           {createDir ? (
             <button
               type="button"
