@@ -19,3 +19,25 @@ test("composeSheetSvg is ~1000px wide and embeds labels", () => {
   assert.match(svg, /on dark/);
   assert.match(svg, /#18181b/);
 });
+test("neighbour icons sit 88px apart so their labels do not touch", () => {
+  const sheet = composeSheet({
+    icons: [{ label: "house.svg", source: ICON }],
+    neighbors: [
+      { label: "settings.svg", source: ICON },
+      { label: "star.svg", source: ICON },
+    ],
+    config: DEFAULT_ICON_CONFIG,
+  });
+  const n0 = sheet.tiles.find((t) => t.id === "with-0-n0")!;
+  const n1 = sheet.tiles.find((t) => t.id === "with-0-n1")!;
+  assert.equal(n1.x - n0.x, 88);
+});
+
+test("long neighbour labels are cut to 16 characters", () => {
+  const svg = composeSheet({
+    icons: [{ label: "house.svg", source: ICON }],
+    neighbors: [{ label: "very-long-icon-name.svg", source: ICON }],
+    config: DEFAULT_ICON_CONFIG,
+  }).svg;
+  assert.match(svg, />very-long-icon-…</);
+});

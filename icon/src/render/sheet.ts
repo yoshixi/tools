@@ -112,8 +112,8 @@ export function composeSheet(options: ComposeSheetOptions): ComposedSheet {
     );
     y += 24;
     const neighborSize = 32;
-    const gap = 12;
-    const slotW = neighborSize + gap;
+    // Wide slots so file-name labels under the icons do not run into each other.
+    const slotW = 88;
 
     for (let ti = 0; ti < icons.length; ti++) {
       const icon = icons[ti]!;
@@ -132,7 +132,7 @@ export function composeSheet(options: ComposeSheetOptions): ComposedSheet {
         ),
       );
       rows.push(
-        textEl(nx, rowY + neighborSize + 12, icon.label, 9, LABEL_COLOR, "normal"),
+        textEl(nx, rowY + neighborSize + 12, shortLabel(icon.label), 9, LABEL_COLOR, "normal"),
       );
       tiles.push({
         id: `with-${ti}-main`,
@@ -154,7 +154,7 @@ export function composeSheet(options: ComposeSheetOptions): ComposedSheet {
           embedIcon(nx, rowY, neighborSize, p.innerMarkup, p.rootAttrs, LIGHT_FG),
         );
         rows.push(
-          textEl(nx, rowY + neighborSize + 12, n.label, 9, LABEL_COLOR, "normal"),
+          textEl(nx, rowY + neighborSize + 12, shortLabel(n.label), 9, LABEL_COLOR, "normal"),
         );
         tiles.push({
           id: `with-${ti}-n${ni}`,
@@ -324,4 +324,11 @@ function textEl(
 ): string {
   const esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
   return `<text x="${x}" y="${y}" font-family="system-ui, -apple-system, sans-serif" font-size="${size}" font-weight="${weight}" fill="${fill}">${esc}</text>`;
+}
+
+const MAX_NEIGHBOR_LABEL = 16;
+
+function shortLabel(label: string): string {
+  if (label.length <= MAX_NEIGHBOR_LABEL) return label;
+  return `${label.slice(0, MAX_NEIGHBOR_LABEL - 1)}…`;
 }

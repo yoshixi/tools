@@ -3,6 +3,30 @@
 CLI for designing stroke SVG icons on a **24×24 grid** — built for AI agents that
 edit SVG as text but need to **see** the result and keep sets consistent.
 
+## Why
+
+Agents already write SVG well, so this tool does not help them write it. It helps
+with the two things they cannot do alone:
+
+- **See the icon.** `icon render` draws one PNG sheet that the agent opens with vision.
+- **Keep a set consistent.** `icon check` and `icon inspect` report problems that are
+  hard to see in a picture: wrong viewBox, shapes in the padding, mixed stroke widths,
+  hard-coded colors.
+
+```mermaid
+flowchart LR
+  Start["icon fork / icon new"] --> Edit["edit SVG text"]
+  Edit --> Render["icon render"]
+  Render --> Look["open PNG, read check output"]
+  Look -->|not right| Edit
+  Look -->|looks right, check clean| Optimize["icon optimize"]
+```
+
+Example sheet from `icon render house.svg home.svg --with settings.svg,star.svg`
+(Lucide house on the left, Tabler home on the right):
+
+![Preview sheet](docs/preview.png)
+
 ## Install
 
 From this monorepo:
@@ -62,6 +86,29 @@ label columns for before/after comparison; `--with` labels neighbour filenames.
 
 `icon render` exits **0** even when check reports issues (look first); `icon check`
 exits **1** on errors.
+
+### Inspect
+
+Numbers help when the picture is not enough, for example to center a shape:
+
+```console
+$ icon inspect house.svg
+path#1 bbox x 9–15 y 12–21 center 12,16.5
+path#2 bbox x 3–21 y 2–21 center 12,11.5
+overall bbox x 3–21 y 2–21
+```
+
+Add `--json` for machine-readable output.
+
+### Check
+
+```console
+$ icon check bad.svg
+bad.svg:
+error [stroke-width] path#1: stroke-width should be 2 (got 1.5)
+warn [padding-zone] path#2: shape extends into the 1-unit padding band
+error [stroke-width-mixed]: mixed stroke widths: 1.5, 2
+```
 
 ---
 
