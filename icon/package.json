@@ -1,0 +1,60 @@
+{
+  "name": "@yoshixi/icon",
+  "version": "0.1.0",
+  "description": "CLI for AI agents — render, check, and tune SVG icons on a 24px grid",
+  "type": "module",
+  "bin": {
+    "icon": "./bin/icon.mjs"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "README.md",
+    "AGENTS.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "build:test": "tsc -p tsconfig.test.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "pnpm build:test && node --test 'dist/**/*.test.js'",
+    "prepublishOnly": "pnpm build"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@10.10.0",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yoshixi/tools.git",
+    "directory": "icon"
+  },
+  "homepage": "https://github.com/yoshixi/tools/tree/main/icon",
+  "bugs": {
+    "url": "https://github.com/yoshixi/tools/issues"
+  },
+  "keywords": [
+    "svg",
+    "icon",
+    "cli",
+    "lucide"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@tabler/icons": "^3.55.0",
+    "lucide-static": "^1.88.0",
+    "svg-path-commander": "^2.4.0",
+    "svgo": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/pngjs": "^6.0.5",
+    "pngjs": "^7.0.0",
+    "typescript": "^7.0.2"
+  }
+}
