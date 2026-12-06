@@ -17,7 +17,7 @@ export const DEFAULT_ICON_CONFIG: IconConfig = {
   linejoin: "round",
 };
 
-const CONFIG_FILE = "icon.config.json";
+const CONFIG_FILE = "sicon.config.json";
 
 export function expectedViewBox(config: IconConfig): string {
   return `0 0 ${config.grid} ${config.grid}`;
@@ -37,7 +37,7 @@ export function findConfigPath(startDir: string): string | null {
 export function parseConfigJson(raw: string): IconConfig {
   const data: unknown = JSON.parse(raw);
   if (typeof data !== "object" || data === null) {
-    throw new Error("icon.config.json must be a JSON object");
+    throw new Error("sicon.config.json must be a JSON object");
   }
   const o = data as Record<string, unknown>;
   return {
@@ -71,7 +71,7 @@ function numberField(
   const v = o[key];
   if (v === undefined) return fallback;
   if (typeof v !== "number" || !Number.isFinite(v)) {
-    throw new Error(`icon.config.json: "${key}" must be a number`);
+    throw new Error(`sicon.config.json: "${key}" must be a number`);
   }
   return v;
 }
@@ -84,7 +84,7 @@ function capJoinField<T extends string>(
   const v = o[key];
   if (v === undefined) return fallback;
   if (typeof v !== "string") {
-    throw new Error(`icon.config.json: "${key}" must be a string`);
+    throw new Error(`sicon.config.json: "${key}" must be a string`);
   }
   return v as T;
 }

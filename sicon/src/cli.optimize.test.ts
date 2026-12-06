@@ -5,8 +5,8 @@ import { test } from "node:test";
 import { runIcon } from "./test/cli-harness.js";
 import { mkIconTemp, rmIconTemp } from "./test/temp-dir.js";
 
-test("icon optimize keeps viewBox stroke and fork license comment", async (t) => {
-  const dir = mkIconTemp("icon-opt-");
+test("sicon optimize keeps viewBox stroke and fork license comment", async (t) => {
+  const dir = mkIconTemp("sicon-opt-");
   t.after(() => rmIconTemp(dir));
   const { code: fcode } = await runIcon(["fork", "lucide/house"], dir);
   assert.equal(fcode, 0);
@@ -18,5 +18,5 @@ test("icon optimize keeps viewBox stroke and fork license comment", async (t) =>
   const out = fs.readFileSync(file, "utf8");
   assert.match(out, /viewBox="0 0 24 24"/);
   assert.match(out, /stroke="currentColor"/);
-  assert.match(out, /<!--! @icon-tool fork lucide\/house/);
+  assert.match(out, /<!--! @sicon fork lucide\/house/);
 });

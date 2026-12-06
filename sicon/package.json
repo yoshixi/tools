@@ -1,10 +1,10 @@
 {
-  "name": "@yoshixi/icon",
+  "name": "@yoshixi/sicon",
   "version": "0.1.0",
   "description": "CLI for AI agents — render, check, and tune SVG icons on a 24px grid",
   "type": "module",
   "bin": {
-    "icon": "./bin/icon.mjs"
+    "sicon": "./bin/sicon.mjs"
   },
   "files": [
     "bin",
@@ -31,15 +31,15 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/yoshixi/tools.git",
-    "directory": "icon"
+    "directory": "sicon"
   },
-  "homepage": "https://github.com/yoshixi/tools/tree/main/icon",
+  "homepage": "https://github.com/yoshixi/tools/tree/main/sicon",
   "bugs": {
     "url": "https://github.com/yoshixi/tools/issues"
   },
   "keywords": [
     "svg",
-    "icon",
+    "sicon",
     "cli",
     "lucide"
   ],

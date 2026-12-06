@@ -5,13 +5,13 @@ import { test } from "node:test";
 import { runIcon } from "./test/cli-harness.js";
 import { mkIconTemp, rmIconTemp } from "./test/temp-dir.js";
 
-test("icon check uses config from the svg file directory, not cwd", async (t) => {
-  const root = mkIconTemp("icon-cfgroot-");
+test("sicon check uses config from the svg file directory, not cwd", async (t) => {
+  const root = mkIconTemp("sicon-cfgroot-");
   t.after(() => rmIconTemp(root));
   const sub = path.join(root, "sub");
   fs.mkdirSync(sub);
   fs.writeFileSync(
-    path.join(sub, "icon.config.json"),
+    path.join(sub, "sicon.config.json"),
     JSON.stringify({
       grid: 24,
       padding: 1,

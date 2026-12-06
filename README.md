@@ -7,7 +7,7 @@ Small personal tools.
 | Tool | What it does |
 | --- | --- |
 | [exo](exo) (`@yoshixi/exo`) | Local Excalidraw editor — open `.excalidraw` files in the browser (mo-style). |
-| [icon](icon) (`@yoshixi/icon`) | SVG icon CLI for agents — render preview PNGs, check grid/style, fork Lucide/Tabler. |
+| [sicon](sicon) (`@yoshixi/sicon`) | SVG icon CLI for agents — render preview PNGs, check grid/style, fork Lucide/Tabler. |
 
 ## Chrome extensions
 

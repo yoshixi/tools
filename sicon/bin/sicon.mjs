@@ -8,7 +8,7 @@ const cli = path.join(root, "dist", "cli.js");
 
 if (!existsSync(cli)) {
   console.error(
-    "icon: dist/cli.js missing — run `pnpm build` in the icon package first",
+    "sicon: dist/cli.js missing — run `pnpm build` in the sicon package first",
   );
   process.exit(1);
 }

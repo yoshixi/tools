@@ -6,8 +6,8 @@ import { fixture } from "./test/paths.js";
 import { runIcon } from "./test/cli-harness.js";
 import { mkIconTemp, rmIconTemp } from "./test/temp-dir.js";
 
-test("icon inspect lucide-house prints rounded bbox lines", async (t) => {
-  const dir = mkIconTemp("icon-insp-");
+test("sicon inspect lucide-house prints rounded bbox lines", async (t) => {
+  const dir = mkIconTemp("sicon-insp-");
   t.after(() => rmIconTemp(dir));
   const file = path.join(dir, "house.svg");
   fs.copyFileSync(fixture("lucide-house.svg"), file);
@@ -18,8 +18,8 @@ test("icon inspect lucide-house prints rounded bbox lines", async (t) => {
   assert.doesNotMatch(stdout, /999|0–24/);
 });
 
-test("icon inspect padding repro shows path#1 minX 1.8", async (t) => {
-  const dir = mkIconTemp("icon-insp-repro-");
+test("sicon inspect padding repro shows path#1 minX 1.8", async (t) => {
+  const dir = mkIconTemp("sicon-insp-repro-");
   t.after(() => rmIconTemp(dir));
   const file = path.join(dir, "house.svg");
   fs.copyFileSync(fixture("bad-padding-repro.svg"), file);
@@ -29,8 +29,8 @@ test("icon inspect padding repro shows path#1 minX 1.8", async (t) => {
   assert.doesNotMatch(stdout, /path#1 bbox x 2[^.]/);
 });
 
-test("icon inspect --json returns rounded shape reports", async (t) => {
-  const dir = mkIconTemp("icon-inspj-");
+test("sicon inspect --json returns rounded shape reports", async (t) => {
+  const dir = mkIconTemp("sicon-inspj-");
   t.after(() => rmIconTemp(dir));
   const file = path.join(dir, "house.svg");
   fs.copyFileSync(fixture("lucide-house.svg"), file);

@@ -70,7 +70,7 @@ export function forkLicenseComment(
   iconName: string,
   meta: { packageName: string; version: string; license: string },
 ): string {
-  return `<!--! @icon-tool fork ${set}/${iconName} from ${meta.packageName}@${meta.version} (${meta.license}) -->\n`;
+  return `<!--! @sicon fork ${set}/${iconName} from ${meta.packageName}@${meta.version} (${meta.license}) -->\n`;
 }
 
 export function normalizeForkedSvg(stripped: string): string {

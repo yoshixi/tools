@@ -5,8 +5,8 @@ import { test } from "node:test";
 import { runIcon } from "./test/cli-harness.js";
 import { mkIconTemp, rmIconTemp } from "./test/temp-dir.js";
 
-test("icon new creates a starter svg", async (t) => {
-  const dir = mkIconTemp("icon-new-");
+test("sicon new creates a starter svg", async (t) => {
+  const dir = mkIconTemp("sicon-new-");
   t.after(() => rmIconTemp(dir));
   const { code, stdout } = await runIcon(["new", "sparkle", "--dir", dir], dir);
   assert.equal(code, 0);

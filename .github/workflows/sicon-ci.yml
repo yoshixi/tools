@@ -1,18 +1,18 @@
-name: icon CI
+name: sicon CI
 
 on:
   push:
     branches: [main]
     paths:
-      - "icon/**"
-      - ".github/workflows/icon-ci.yml"
+      - "sicon/**"
+      - ".github/workflows/sicon-ci.yml"
   pull_request:
     paths:
-      - "icon/**"
-      - ".github/workflows/icon-ci.yml"
+      - "sicon/**"
+      - ".github/workflows/sicon-ci.yml"
 
 concurrency:
-  group: icon-ci-${{ github.workflow }}-${{ github.ref }}
+  group: sicon-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -33,7 +33,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: icon/pnpm-lock.yaml
+          cache-dependency-path: sicon/pnpm-lock.yaml
 
       - name: Install
         run: pnpm install --frozen-lockfile

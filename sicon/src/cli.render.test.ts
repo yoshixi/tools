@@ -7,8 +7,8 @@ import { fixture } from "./test/paths.js";
 import { runIcon } from "./test/cli-harness.js";
 import { mkIconTemp, rmIconTemp } from "./test/temp-dir.js";
 
-test("icon render writes png path stdout and prints check", async (t) => {
-  const dir = mkIconTemp("icon-rnd-");
+test("sicon render writes png path stdout and prints check", async (t) => {
+  const dir = mkIconTemp("sicon-rnd-");
   t.after(() => rmIconTemp(dir));
   const file = path.join(dir, "house.svg");
   fs.copyFileSync(fixture("lucide-house.svg"), file);
@@ -24,8 +24,8 @@ test("icon render writes png path stdout and prints check", async (t) => {
   assert.doesNotMatch(stdout, /\[hard-coded-color\]/);
 });
 
-test("icon render exits 0 when check would fail", async (t) => {
-  const dir = mkIconTemp("icon-rnd2-");
+test("sicon render exits 0 when check would fail", async (t) => {
+  const dir = mkIconTemp("sicon-rnd2-");
   t.after(() => rmIconTemp(dir));
   const file = path.join(dir, "bad.svg");
   fs.copyFileSync(fixture("bad-hard-color.svg"), file);
@@ -34,8 +34,8 @@ test("icon render exits 0 when check would fail", async (t) => {
   assert.match(stdout, /\[hard-coded-color\]/);
 });
 
-test("icon render --json decodes png with stroke ink in 48px light tile", async (t) => {
-  const dir = mkIconTemp("icon-rndj-");
+test("sicon render --json decodes png with stroke ink in 48px light tile", async (t) => {
+  const dir = mkIconTemp("sicon-rndj-");
   t.after(() => rmIconTemp(dir));
   const file = path.join(dir, "house.svg");
   fs.copyFileSync(fixture("lucide-house.svg"), file);

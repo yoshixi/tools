@@ -68,7 +68,7 @@ async function main(): Promise<void> {
 }
 
 async function runInit(): Promise<void> {
-  const target = path.join(process.cwd(), "icon.config.json");
+  const target = path.join(process.cwd(), "sicon.config.json");
   if (fs.existsSync(target)) {
     throw new Error(`${target} already exists`);
   }
@@ -77,7 +77,7 @@ async function runInit(): Promise<void> {
 }
 
 async function runNew(args: ReturnType<typeof parseArgs>): Promise<void> {
-  if (!args.name) throw new Error("usage: icon new <name> [--dir <d>]");
+  if (!args.name) throw new Error("usage: sicon new <name> [--dir <d>]");
   const dir = path.resolve(args.dir ?? process.cwd());
   const config = loadConfigFromDir(dir);
   fs.mkdirSync(dir, { recursive: true });
@@ -89,7 +89,7 @@ async function runNew(args: ReturnType<typeof parseArgs>): Promise<void> {
 }
 
 async function runFork(args: ReturnType<typeof parseArgs>): Promise<void> {
-  if (!args.forkSpec) throw new Error("usage: icon fork <lucide|tabler>/<name> [--as <newname>]");
+  if (!args.forkSpec) throw new Error("usage: sicon fork <lucide|tabler>/<name> [--as <newname>]");
   const m = /^(lucide|tabler)\/(.+)$/i.exec(args.forkSpec);
   if (!m) {
     throw new Error("fork spec must be lucide/name or tabler/name");
@@ -112,7 +112,7 @@ async function runFork(args: ReturnType<typeof parseArgs>): Promise<void> {
 
 async function runCheck(args: ReturnType<typeof parseArgs>): Promise<void> {
   if (args.files.length === 0) {
-    throw new Error("usage: icon check <file.svg> ... [--json]");
+    throw new Error("usage: sicon check <file.svg> ... [--json]");
   }
   const reports: { file: string; findings: ReturnType<typeof checkSvgText> }[] =
     [];
@@ -137,7 +137,7 @@ async function runCheck(args: ReturnType<typeof parseArgs>): Promise<void> {
 
 async function runInspect(args: ReturnType<typeof parseArgs>): Promise<void> {
   const file = args.files[0];
-  if (!file) throw new Error("usage: icon inspect <file.svg> [--json]");
+  if (!file) throw new Error("usage: sicon inspect <file.svg> [--json]");
   const source = fs.readFileSync(path.resolve(file), "utf8");
   const report = inspectSvgText(source);
   if (args.json) {
@@ -149,7 +149,7 @@ async function runInspect(args: ReturnType<typeof parseArgs>): Promise<void> {
 
 async function runOptimize(args: ReturnType<typeof parseArgs>): Promise<void> {
   if (args.files.length === 0) {
-    throw new Error("usage: icon optimize <file.svg> ... [--out <path>]");
+    throw new Error("usage: sicon optimize <file.svg> ... [--out <path>]");
   }
   if (args.files.length > 1 && args.output) {
     throw new Error("--out with multiple files is not supported");
@@ -167,7 +167,7 @@ async function runOptimize(args: ReturnType<typeof parseArgs>): Promise<void> {
 async function runRender(args: ReturnType<typeof parseArgs>): Promise<void> {
   if (args.files.length === 0) {
     throw new Error(
-      "usage: icon render <file.svg> [more ...] [--out <png>] [--with a,b]",
+      "usage: sicon render <file.svg> [more ...] [--out <png>] [--with a,b]",
     );
   }
   const icons = args.files.map((f) => {

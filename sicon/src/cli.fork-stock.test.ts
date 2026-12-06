@@ -16,8 +16,8 @@ const STOCK = [
 ] as const;
 
 for (const { spec, file } of STOCK) {
-  test(`icon fork ${spec} then check has zero findings`, async (t) => {
-    const dir = mkIconTemp("icon-stock-");
+  test(`sicon fork ${spec} then check has zero findings`, async (t) => {
+    const dir = mkIconTemp("sicon-stock-");
     t.after(() => rmIconTemp(dir));
     const fork = await runIcon(["fork", spec], dir);
     assert.equal(fork.code, 0, fork.stderr);

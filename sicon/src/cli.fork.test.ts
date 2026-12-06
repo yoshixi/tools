@@ -5,21 +5,21 @@ import { test } from "node:test";
 import { runIcon } from "./test/cli-harness.js";
 import { mkIconTemp, rmIconTemp } from "./test/temp-dir.js";
 
-test("icon fork lucide/house writes svg with license comment", async (t) => {
-  const dir = mkIconTemp("icon-fork-");
+test("sicon fork lucide/house writes svg with license comment", async (t) => {
+  const dir = mkIconTemp("sicon-fork-");
   t.after(() => rmIconTemp(dir));
   const { code, stdout } = await runIcon(["fork", "lucide/house"], dir);
   assert.equal(code, 0);
   const file = path.join(dir, "house.svg");
   assert.equal(fs.realpathSync(stdout.trim()), fs.realpathSync(file));
   const text = fs.readFileSync(file, "utf8");
-  assert.match(text, /<!--! @icon-tool fork lucide\/house/);
+  assert.match(text, /<!--! @sicon fork lucide\/house/);
   assert.match(text, /stroke="currentColor"/);
   assert.doesNotMatch(text, /M0 0h24v24H0z/);
 });
 
-test("icon fork tabler/home resolves package files", async (t) => {
-  const dir = mkIconTemp("icon-fork-tabler-");
+test("sicon fork tabler/home resolves package files", async (t) => {
+  const dir = mkIconTemp("sicon-fork-tabler-");
   t.after(() => rmIconTemp(dir));
   const { code, stdout } = await runIcon(["fork", "tabler/home"], dir);
   assert.equal(code, 0);
@@ -27,8 +27,8 @@ test("icon fork tabler/home resolves package files", async (t) => {
   assert.doesNotMatch(text, /M0 0h24v24H0z/);
 });
 
-test("icon fork reports missing icon", async (t) => {
-  const dir = mkIconTemp("icon-fork-miss-");
+test("sicon fork reports missing icon", async (t) => {
+  const dir = mkIconTemp("sicon-fork-miss-");
   t.after(() => rmIconTemp(dir));
   const { code, stderr } = await runIcon(
     ["fork", "lucide/not-a-real-icon-name-zzz"],
@@ -38,8 +38,8 @@ test("icon fork reports missing icon", async (t) => {
   assert.match(stderr, /no such icon in lucide/);
 });
 
-test("icon fork rejects bad icon name", async (t) => {
-  const dir = mkIconTemp("icon-fork-bad-");
+test("sicon fork rejects bad icon name", async (t) => {
+  const dir = mkIconTemp("sicon-fork-bad-");
   t.after(() => rmIconTemp(dir));
   const { code, stderr } = await runIcon(["fork", "lucide/UPPER"], dir);
   assert.equal(code, 1);
