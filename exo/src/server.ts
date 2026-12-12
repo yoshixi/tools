@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { watch } from "chokidar";
 import { listBrowseDir } from "./browse.js";
+import { canUseNativeDialogs } from "./remote.js";
 import {
   defaultExportPath,
   exportExcalidrawFile,
@@ -40,6 +41,10 @@ import {
   writeServerState,
   type ServerState,
 } from "./state.js";
+
+/** Sent when a browser on another machine asks for a native dialog. */
+const NO_REMOTE_DIALOGS =
+  "file dialogs open on the machine running exo, so they only work in a browser there; type a name to create a drawing instead";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIR = path.resolve(__dirname, "client");
@@ -185,9 +190,12 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
       return;
     }
 
+    const nativeDialogs = canUseNativeDialogs(req.socket.remoteAddress, req.headers);
+
     if (req.method === "GET" && pathname === "/api/status") {
       json(res, 200, {
         ok: true,
+        nativeDialogs,
         pid: process.pid,
         port: opts.port,
         host: opts.host,
@@ -227,6 +235,11 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
       const updated = addPaths([full]);
       const opened = updated.find((f) => f.path === full) ?? updated.at(-1);
       json(res, 200, { files: updated, opened });
+      return;
+    }
+
+    if (req.method === "POST" && pathname.startsWith("/api/dialog/") && !nativeDialogs) {
+      json(res, 403, { error: NO_REMOTE_DIALOGS });
       return;
     }
 

@@ -8,6 +8,7 @@ Small personal tools.
 | --- | --- |
 | [exo](exo) (`@yoshixi/exo`) | Local Excalidraw editor — open `.excalidraw` files in the browser (mo-style). |
 | [nvim-review](nvim-review) | Neovim plugin: side-by-side diff review, line comments, copy as JSON, LSP code jumps. |
+| [sicon](sicon) (`@yoshixi/sicon`) | SVG icon CLI for agents — render preview PNGs, check grid/style, fork Lucide/Tabler. |
 
 ## Chrome extensions
 

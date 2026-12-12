@@ -23,7 +23,7 @@ import {
   listServerStates,
   readServerState,
 } from "./state.js";
-import { inferWorkspace } from "./workspace.js";
+import { emptyStartError, inferWorkspace } from "./workspace.js";
 
 const VERSION = "0.1.0";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -92,15 +92,10 @@ async function runStart(args: CliArgs): Promise<void> {
     cwd: process.cwd(),
   });
 
-  // Explicit directory/file args that match nothing are an error. A bare
-  // `exo start` in an empty workspace is fine — create drawings from the UI.
-  if (args.paths.length > 0 && absPaths.length === 0) {
-    throw new Error(
-      args.recursive
-        ? `no .excalidraw files found under ${workspace}`
-        : `no .excalidraw files found under ${workspace} (try -R to search subdirectories)`,
-    );
-  }
+  // An empty workspace is a normal start; files or globs that match nothing
+  // are a mistake (see emptyStartError).
+  const empty = emptyStartError(args.paths, absPaths.length, workspace, args.recursive);
+  if (empty !== null) throw new Error(empty);
 
   for (const absPath of absPaths) {
     assertInsideWorkspace(absPath, workspace);

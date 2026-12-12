@@ -836,3 +836,27 @@ async function waitForSseEventMatching<T>(
     clearTimeout(timer);
   }
 }
+
+test("native dialogs are refused for a browser on another machine (Tailscale Serve)", async () => {
+  const ws = tempWorkspace();
+  const port = await freePort();
+
+  await withExoStateDir(ws.stateDir, async () => {
+    const server = await startServer({ host: "127.0.0.1", port, version: "test", cwd: ws.dir, initialPaths: [] });
+    try {
+      const viaTailscale = { "Tailscale-User-Login": "me@example.com" };
+      const status = (await (await fetch(`${server.url}/api/status`, { headers: viaTailscale })).json()) as { nativeDialogs: boolean };
+      assert.equal(status.nativeDialogs, false, "status tells the page to hide the dialog buttons");
+      for (const dialog of ["open-file", "choose-folder"]) {
+        const res = await fetch(`${server.url}/api/dialog/${dialog}`, { method: "POST", headers: viaTailscale });
+        assert.equal(res.status, 403, `${dialog} is refused instead of waiting on the server's screen`);
+        const body = (await res.json()) as { error: string };
+        assert.match(body.error, /type a name/);
+      }
+      const local = (await (await fetch(`${server.url}/api/status`)).json()) as { nativeDialogs: boolean };
+      assert.equal(local.nativeDialogs, true, "a browser on this machine still gets them");
+    } finally {
+      await server.close();
+    }
+  });
+});
