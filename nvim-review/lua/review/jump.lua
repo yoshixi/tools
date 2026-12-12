@@ -90,7 +90,9 @@ local function request(kind)
     end
     local items, first_error = {}, nil
     for client_id, res in pairs(results) do
-      first_error = first_error or (res.err and res.err.message)
+      -- The failure is res.error in Neovim 0.10 and res.err in later versions.
+      local failure = res.err or res.error
+      first_error = first_error or (failure and failure.message)
       local client = vim.lsp.get_client_by_id(client_id)
       local result = res.result
       if result then
