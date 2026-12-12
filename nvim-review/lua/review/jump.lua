@@ -116,10 +116,15 @@ function M.back()
   end
   if e.review then
     require('review.view').goto_pos(e.path, e.side, e.pos)
-  else
+  elseif s.walk_tab and api.nvim_tabpage_is_valid(s.walk_tab) then
     api.nvim_set_current_tabpage(s.walk_tab)
     vim.cmd('edit ' .. vim.fn.fnameescape(e.path))
     pcall(api.nvim_win_set_cursor, 0, e.pos)
+  else
+    -- The walk tab was closed by hand: the trail is gone, go back to the diff.
+    s.stack = {}
+    api.nvim_set_current_tabpage(s.tab)
+    notify('the walk tab was closed; back in the review')
   end
 end
 

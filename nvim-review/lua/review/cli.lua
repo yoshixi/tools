@@ -88,10 +88,13 @@ function M.to_spec(item, default_author)
     l1, l2 = item.start_line, item.end_line or item.start_line
   elseif type(item.line) == 'number' then
     l1, l2 = item.line, item.end_line or item.line
-  elseif item.line ~= nil then
+  elseif type(item.line) == 'string' then
     l1, l2 = M.parse_range(item.line)
   end
-  if not l1 then
+  local function whole(n)
+    return type(n) == 'number' and n == math.floor(n)
+  end
+  if not (whole(l1) and whole(l2)) then
     return nil, 'each comment needs a line, like --line 12 or --line 12-15'
   end
   if type(item.file) ~= 'string' or item.file == '' then
@@ -101,7 +104,14 @@ function M.to_spec(item, default_author)
   if side ~= 'new' and side ~= 'old' then
     return nil, "side must be 'new' or 'old'"
   end
-  local body = vim.trim(item.body or item.comment or '')
+  local text = item.body or item.comment or ''
+  if type(text) ~= 'string' then
+    return nil, 'comment text must be a string'
+  end
+  if item.author ~= nil and type(item.author) ~= 'string' then
+    return nil, 'author must be a string'
+  end
+  local body = vim.trim(text)
   if body == '' then
     return nil, 'comment text is empty'
   end
@@ -152,6 +162,13 @@ function M.pick_base(flag, sessions)
   return nil, 'several saved reviews (' .. table.concat(names, ', ') .. '); pass --base'
 end
 
+-- A plain whole number only: tonumber would also accept 0x1, 1e0 and 1.0.
+local function parse_id(text)
+  if type(text) == 'string' and text:match('^%d+$') then
+    return tonumber(text)
+  end
+end
+
 local function first_line(body)
   local first, more = body:match('^([^\n]*)(.*)$')
   return first .. (more ~= '' and ' …' or '')
@@ -192,7 +209,10 @@ local function side_lines(ctx, file, side)
   if vim.fn.filereadable(path) == 0 then
     return nil, 'cannot read ' .. file
   end
-  return vim.fn.readfile(path)
+  -- Neovim shows a CRLF file without the \r; quote it the same way.
+  return vim.tbl_map(function(line)
+    return (line:gsub('\r$', ''))
+  end, vim.fn.readfile(path))
 end
 
 local function body_from(parsed, io)
@@ -201,6 +221,37 @@ local function body_from(parsed, io)
     body = io.stdin()
   end
   return body and vim.trim(body) or ''
+end
+
+local MUTATING = { add = true, edit = true, delete = true }
+
+-- Allowed options and how many arguments follow the command. A mistyped
+-- option must be an error: --bse would otherwise write to the wrong review.
+local COMMANDS = {
+  add = { flags = { 'file', 'line', 'side', 'body', 'author', 'base', 'json' }, args = 0 },
+  list = { flags = { 'json', 'base' }, args = 0 },
+  export = { flags = { 'base' }, args = 0 },
+  edit = { flags = { 'body', 'base' }, args = 1 },
+  delete = { flags = { 'base' }, args = 1 },
+  sessions = { flags = {}, args = 0 },
+  path = { flags = { 'base' }, args = 0 },
+}
+
+-- Returns an error message, or nil when the command line is fine.
+function M.check_usage(cmd, parsed)
+  local spec = COMMANDS[cmd]
+  local allowed = {}
+  for _, f in ipairs(spec.flags) do
+    allowed[f] = true
+  end
+  for flag in pairs(parsed.flags) do
+    if not allowed[flag] and flag ~= 'help' then
+      return string.format("unknown option --%s for '%s' (allowed: %s)", flag, cmd, #spec.flags > 0 and ('--' .. table.concat(spec.flags, ', --')) or 'none')
+    end
+  end
+  if #parsed.positional - 1 > spec.args then
+    return string.format("unexpected argument '%s' for '%s'", parsed.positional[spec.args + 2], cmd)
+  end
 end
 
 local handlers = {}
@@ -287,7 +338,7 @@ function handlers.export(_, ctx)
 end
 
 function handlers.edit(parsed, ctx, io)
-  local id = tonumber(parsed.positional[2])
+  local id = parse_id(parsed.positional[2])
   if not id then
     return fail('edit needs a comment id: review-nvim edit ID --body TEXT', 2)
   end
@@ -303,7 +354,7 @@ function handlers.edit(parsed, ctx, io)
 end
 
 function handlers.delete(parsed, ctx)
-  local id = tonumber(parsed.positional[2])
+  local id = parse_id(parsed.positional[2])
   if not id then
     return fail('delete needs a comment id: review-nvim delete ID', 2)
   end
@@ -329,8 +380,12 @@ function M.run(argv, io)
   if not cmd or cmd == 'help' or parsed.flags.help then
     return ok(M.HELP)
   end
-  if cmd ~= 'sessions' and not handlers[cmd] then
+  if not COMMANDS[cmd] then
     return fail("unknown command '" .. cmd .. "' (try --help)", 2)
+  end
+  local usage = M.check_usage(cmd, parsed)
+  if usage then
+    return fail(usage, 2)
   end
 
   local root = git.root(io.cwd)
@@ -363,10 +418,40 @@ function M.run(argv, io)
     root = root,
     base = base,
     path = path,
-    st = persist.load(path) or store.new(base),
     files = cmd == 'add' and git.changed_files(root, base) or {},
   }
-  return handlers[cmd](parsed, ctx, io)
+
+  local function execute()
+    local st, lerr = persist.load(path)
+    if lerr then
+      return fail(string.format('the session file is corrupt: %s\nmove it away or fix it, then try again', path))
+    end
+    ctx.st = st or store.new(base)
+    return handlers[cmd](parsed, ctx, io)
+  end
+
+  if not MUTATING[cmd] then
+    return execute()
+  end
+  -- Read stdin before taking the lock: a slow pipe must not block other writers.
+  local cached, read = nil, false
+  local real_stdin = io.stdin
+  io = vim.tbl_extend('force', io, {
+    stdin = function()
+      if not read then
+        cached, read = real_stdin(), true
+      end
+      return cached
+    end,
+  })
+  if (cmd == 'add' and (parsed.flags.json or parsed.flags.body == nil)) or (cmd == 'edit' and parsed.flags.body == nil) then
+    io.stdin()
+  end
+  local ok_lock, code, out, err = pcall(persist.with_lock, path, execute)
+  if not ok_lock then
+    return fail(code)
+  end
+  return code, out, err
 end
 
 return M
