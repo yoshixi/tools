@@ -257,7 +257,7 @@ function handlers.add(parsed, ctx, io)
   persist.save(ctx.path, ctx.st)
 
   if parsed.flags.json then
-    return ok(vim.json.encode({ added = vim.tbl_map(function(c)
+    return ok(store.json({ added = vim.tbl_map(function(c)
       return { id = c.id, file = c.file, side = c.side, start_line = c.start_line, end_line = c.end_line }
     end, added) }) .. '\n')
   end

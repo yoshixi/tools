@@ -67,6 +67,20 @@ case('store: encode gives the documented JSON shape', function()
   eq('main', vim.json.decode(store.encode(s)).base)
 end)
 
+case('store: unescape_slashes turns \\/ into / but keeps a real backslash before a slash', function()
+  -- What Neovim 0.10 writes for the strings  src/a.lua  and  a\/b  (backslash, slash).
+  eq('"src/a.lua"', store.unescape_slashes('"src\\/a.lua"'))
+  eq('"a\\\\/b"', store.unescape_slashes('"a\\\\\\/b"'))
+  eq('"line\\nbreak and \\"quote\\""', store.unescape_slashes('"line\\nbreak and \\"quote\\""'))
+end)
+
+case('store: json never escapes slashes and round-trips awkward text', function()
+  local text = 'paths src/a.lua and a\\/b, a quote " and a newline\n'
+  local out = store.json({ file = 'src/a.lua', body = text })
+  assert(not out:find('\\/', 1, true) or out:find('\\\\/', 1, true), out)
+  eq({ file = 'src/a.lua', body = text }, vim.json.decode(out))
+end)
+
 case('store: encode with no comments is valid JSON', function()
   local out = vim.json.decode(store.encode(store.new('HEAD')))
   eq({}, out.comments)

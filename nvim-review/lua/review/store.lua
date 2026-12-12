@@ -1,6 +1,23 @@
 -- Review comments and progress. Plain data in, plain data out: no I/O here.
 local M = {}
 
+-- Neovim 0.10 writes "/" as "\/" in JSON; 0.11 and later do not. Agents read
+-- this output, so make it the same on both: no escaped slashes.
+local ESCAPES_SLASH = vim.json.encode('/') ~= '"/"'
+
+-- Walks the escape pairs left to right, so a real backslash before a slash
+-- (written "\\" then "\/") stays intact.
+function M.unescape_slashes(text)
+  return (text:gsub('\\(.)', function(c)
+    return c == '/' and '/' or '\\' .. c
+  end))
+end
+
+function M.json(value)
+  local text = vim.json.encode(value)
+  return ESCAPES_SLASH and M.unescape_slashes(text) or text
+end
+
 local EXPORT_KEYS = { 'id', 'file', 'side', 'start_line', 'end_line', 'code', 'comment', 'author' }
 
 function M.new(base)
@@ -126,13 +143,13 @@ function M.encode(s)
     local fields = {}
     for _, k in ipairs(EXPORT_KEYS) do
       if c[k] ~= nil then
-        table.insert(fields, '      ' .. vim.json.encode(k) .. ': ' .. vim.json.encode(c[k]))
+        table.insert(fields, '      ' .. M.json(k) .. ': ' .. M.json(c[k]))
       end
     end
     table.insert(items, '    {\n' .. table.concat(fields, ',\n') .. '\n    }')
   end
   local body = #items > 0 and ('\n' .. table.concat(items, ',\n') .. '\n  ') or ''
-  return '{\n  "base": ' .. vim.json.encode(ex.base) .. ',\n  "comments": [' .. body .. ']\n}'
+  return '{\n  "base": ' .. M.json(ex.base) .. ',\n  "comments": [' .. body .. ']\n}'
 end
 
 function M.dump(s)
