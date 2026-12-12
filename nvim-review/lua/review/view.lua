@@ -55,26 +55,38 @@ local function signature(st)
   return store.encode(st) .. vim.inspect(st.reviewed) .. st.next_id
 end
 
--- The CLI (an agent) writes the same file. Pick up its changes.
-function M.sync()
+-- Take the saved session if it differs from ours. A missing or unreadable file
+-- is ignored: the next save of ours writes a good one. Returns true if changed.
+local function adopt_disk()
   local s = S()
-  if not s then
-    return
-  end
   local disk = persist.load(s.session_path)
   if disk and signature(disk) ~= signature(s.store) then
     s.store = disk
+    return true
+  end
+  return false
+end
+
+-- The CLI (an agent) writes the same file. Pick up its changes.
+function M.sync()
+  if S() and adopt_disk() then
     M.refresh_comments()
     M.render_tree()
   end
 end
 
--- Every change goes through here: re-read the file first, so a comment an
--- agent added a moment ago is not overwritten by our save.
+-- Every change goes through here. Under the file lock it re-reads the file
+-- first, so a comment an agent added a moment ago is not overwritten.
 local function update(fn)
-  M.sync()
-  fn(S().store)
-  save()
+  local s = S()
+  local ok, err = pcall(persist.with_lock, s.session_path, function()
+    adopt_disk()
+    fn(S().store)
+    save()
+  end)
+  if not ok then
+    return notify('could not save: ' .. tostring(err), vim.log.levels.ERROR)
+  end
   M.refresh_comments()
   M.render_tree()
 end
@@ -190,7 +202,10 @@ end
 
 function M.open_file(idx)
   local s = S()
-  local f = s.files[idx]
+  local f = s and s.files[idx]
+  if not f then
+    return
+  end
   s.idx = idx
   for _, w in ipairs({ s.wins.old, s.wins.new }) do
     api.nvim_win_call(w, function()
@@ -212,8 +227,12 @@ function M.open_file(idx)
     s.bufs.new = api.nvim_win_get_buf(s.wins.new)
   end
 
-  vim.wo[s.wins.old].winbar = ' old  ' .. s.base .. ':' .. (f.old_path or f.path)
-  vim.wo[s.wins.new].winbar = ' new  working tree: ' .. f.path
+  -- A % in a winbar is a format code (pct%d.lua would be an error): double it.
+  local function bar(text)
+    return (text:gsub('%%', '%%%%'))
+  end
+  vim.wo[s.wins.old].winbar = bar(' old  ' .. s.base .. ':' .. (f.old_path or f.path))
+  vim.wo[s.wins.new].winbar = bar(' new  working tree: ' .. f.path)
   for _, w in ipairs({ s.wins.old, s.wins.new }) do
     api.nvim_win_call(w, function()
       vim.cmd('diffthis')
@@ -230,6 +249,9 @@ end
 
 function M.next_file(delta)
   local s = S()
+  if not s then
+    return
+  end
   local idx = s.idx + delta
   if idx >= 1 and idx <= #s.files then
     M.open_file(idx)
@@ -295,12 +317,19 @@ function M.start(base)
     return notify('no changes against ' .. base)
   end
   local path = persist.path(git.git_dir(root), base)
+  local loaded, problem = persist.load(path)
+  if problem then
+    -- Never overwrite a file we cannot read: keep it, and start a new review.
+    local kept = path .. '.corrupt-' .. os.date('%Y%m%d-%H%M%S')
+    vim.uv.fs_rename(path, kept)
+    notify('the saved comments were unreadable; kept as ' .. kept, vim.log.levels.WARN)
+  end
   state.current = {
     root = root,
     base = base,
     files = files,
     idx = 1,
-    store = persist.load(path) or store.new(base),
+    store = loaded or store.new(base),
     session_path = path,
     stack = {},
     maps = {},
@@ -311,6 +340,7 @@ function M.start(base)
   layout(S())
   M.open_file(1)
   M.watch()
+  M.guard_layout()
   api.nvim_set_current_win(S().wins.new)
 end
 
@@ -329,13 +359,46 @@ function M.watch()
   s.watcher = ev
 end
 
+-- If the user closes the review's tab or one of its windows, end the review
+-- instead of leaving half a layout that errors on the next key.
+function M.guard_layout()
+  local s = S()
+  local group = api.nvim_create_augroup('ReviewLayout', { clear = true })
+  local function stop_later()
+    vim.schedule(M.stop)
+  end
+  api.nvim_create_autocmd('WinClosed', {
+    group = group,
+    callback = function(ev)
+      local cur = S()
+      local closed = tonumber(ev.match)
+      if cur and (closed == cur.wins.tree or closed == cur.wins.old or closed == cur.wins.new) then
+        stop_later()
+      end
+    end,
+  })
+  api.nvim_create_autocmd('TabClosed', {
+    group = group,
+    callback = function()
+      local cur = S()
+      if cur and not api.nvim_tabpage_is_valid(cur.tab) then
+        stop_later()
+      end
+    end,
+  })
+  return s
+end
+
 function M.stop()
   local s = S()
   if not s then
     return
   end
-  M.sync()
-  save()
+  pcall(api.nvim_del_augroup_by_name, 'ReviewLayout')
+  pcall(persist.with_lock, s.session_path, function()
+    adopt_disk()
+    save()
+  end)
   if s.watcher then
     s.watcher:stop()
     s.watcher:close()
@@ -370,7 +433,7 @@ end
 -- Scroll a diff window to a comment or jump target; focus stays where it is.
 function M.show_pos(path, side, pos)
   local s = S()
-  for i, f in ipairs(s.files) do
+  for i, f in ipairs(s and s.files or {}) do
     if f.path == path then
       if i ~= s.idx then
         M.open_file(i)
@@ -387,7 +450,7 @@ end
 
 -- Used by jump.back to return into the diff.
 function M.goto_pos(path, side, pos)
-  if M.show_pos(path, side, pos) then
+  if S() and M.show_pos(path, side, pos) then
     api.nvim_set_current_win(S().wins[side])
     return true
   end
@@ -498,12 +561,26 @@ function M.add_comment(l1, l2, body)
   if not side then
     return notify('put the cursor in the old or new diff window')
   end
-  local file = s.files[s.idx].path
+  local entry = s.files[s.idx]
+  local file = entry.path
   l1 = l1 or api.nvim_win_get_cursor(0)[1]
   l2 = l2 or l1
+  if l1 > l2 then
+    l1, l2 = l2, l1
+  end
+  if side == 'new' and entry.status == 'D' then
+    return notify(file .. ' is deleted, so it has no new side to comment on')
+  end
+  if l1 < 1 or l2 > api.nvim_buf_line_count(buf) then
+    return notify(string.format('lines %d-%d are outside the file (it has %d lines)', l1, l2, api.nvim_buf_line_count(buf)))
+  end
   local existing = store.at(s.store, file, side, l1)
 
   local function commit(text)
+    text = vim.trim(text)
+    if text == '' then
+      return
+    end
     update(function(st)
       -- The comment may have been deleted by an agent since the box opened.
       local current = existing and store.find(st, existing.id)
@@ -588,7 +665,7 @@ end
 -- Same box as adding a comment, filled with the saved text.
 function M.edit_comment(id)
   local s = S()
-  local c = id and find_comment(id)
+  local c = s and id and find_comment(id)
   if not c then
     return
   end
@@ -602,7 +679,7 @@ end
 
 function M.remove_comment(id)
   local s = S()
-  if id and store.find(s.store, id) then
+  if s and id and store.find(s.store, id) then
     update(function(st)
       store.remove(st, id)
     end)

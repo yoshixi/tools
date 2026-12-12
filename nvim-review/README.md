@@ -143,6 +143,13 @@ stderr), 2 bad usage.
 
 The CLI runs `nvim --headless -l`, so it needs Neovim >= 0.10 and nothing else.
 
+Safe to run in parallel (several agents, or an agent and you): each change takes
+a lock on the session file, so no comment is lost and ids stay unique. A
+mistyped option such as `--bse` is an error, so nothing is written to the wrong
+review. If the session file cannot be read, the CLI stops and names the file
+instead of overwriting it; the plugin moves it aside as `*.corrupt-<time>` and
+starts a new review.
+
 ## Code jumps
 
 `gd` and `gr` use the LSP client attached to the buffer. They work on the
@@ -165,5 +172,16 @@ follow a call chain and back out step by step.
 ## Test
 
 ```sh
-nvim-review/test/run.sh
+nvim-review/test/run.sh                 # all tests, about 20 seconds
+NVIM=/path/to/nvim nvim-review/test/run.sh   # another Neovim
 ```
+
+CI runs them on Neovim 0.10.4 and on the latest stable. Three files:
+
+- `test/run.lua`: the main flows (diff, comments, list, jumps, resize, CLI, sync).
+- `test/edge1.lua`: no UI. The comment store, git, the session file, and the real
+  `review-nvim` script: bad input, unicode, huge bodies, 25 parallel writers,
+  stale locks, corrupt files, mistyped options.
+- `test/edge2.lua`: the plugin in a real Neovim. Closing windows or tabs by hand,
+  odd files (binary, symlink, 50,000 lines, names with `%` `#` `"`), a tiny
+  terminal, hostile LSP answers, bad `setup()` values.

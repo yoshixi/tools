@@ -33,4 +33,11 @@ For agents that change **review.nvim** (the package under `nvim-review/`).
 - The JSON export is a public format (README "Comment JSON"). Change the
   README and `test/run.lua` together with it.
 - Tests drive a real temp git repo and an in-process fake LSP server. No mocks
-  of our own modules.
+  of our own modules. `test/lib.lua` has the shared helpers.
+- A bug fix needs a test that fails without it. Put no-UI cases (store, git,
+  session file, CLI script) in `test/edge1.lua` and plugin cases in
+  `test/edge2.lua`. Reset state in each case so one failure cannot hide the next.
+- Any new write to the session file must go through `persist.with_lock`
+  (CLI: `run`, plugin: `update()`). Any new CLI option must be added to
+  `COMMANDS` in `cli.lua`, or it is rejected as unknown.
+- LuaJIT has no `table.pack`. Neovim 0.10 JSON escapes `/`: use `store.json`.
