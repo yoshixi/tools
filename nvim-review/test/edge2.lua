@@ -484,7 +484,8 @@ end)
 
 -- code jumps with hostile or odd servers -------------------------------------------
 
-local function fake_server(handler)
+-- delay_ms: answer code-jump requests later, like a slow server.
+local function fake_server(handler, delay_ms)
   return function()
     local closing = false
     return {
@@ -495,7 +496,13 @@ local function fake_server(handler)
           cb(nil, nil)
         else
           local result, err = handler(method, params)
-          cb(err, result)
+          if delay_ms then
+            vim.defer_fn(function()
+              cb(err, result)
+            end, delay_ms)
+          else
+            cb(err, result)
+          end
         end
         return true, 1
       end,
@@ -516,8 +523,8 @@ local function loc(path, line, col)
   return { uri = vim.uri_from_fname(path), range = { start = { line = line, character = col or 0 }, ['end'] = { line = line, character = (col or 0) + 3 } } }
 end
 
-local function attach(s, root, handler)
-  local id = vim.lsp.start({ name = 'fake', cmd = fake_server(handler), root_dir = root }, { bufnr = s.bufs.new })
+local function attach(s, root, handler, delay_ms)
+  local id = vim.lsp.start({ name = 'fake', cmd = fake_server(handler, delay_ms), root_dir = root }, { bufnr = s.bufs.new })
   truthy(id, 'server did not start')
   wait_for(function()
     return #vim.lsp.get_clients({ bufnr = s.bufs.new }) > 0
@@ -550,13 +557,13 @@ case('jump: no LSP client, an empty answer and an error answer leave everything 
     jump.definition()
     vim.wait(300)
   end)
-  -- The empty-answer message is Neovim's own and its wording changes by version.
-  truthy(m2[1] and m2[1]:lower():find('found', 1, true), vim.inspect(m2))
+  eq({ 'review: nothing found' }, m2, 'an empty answer is reported, on every Neovim version')
   mode = 'error'
-  notes(function()
+  local m3 = notes(function()
     jump.definition()
     vim.wait(300)
   end)
+  eq({ 'review: language server error: server blew up' }, m3)
   eq(s.tab, vim.api.nvim_get_current_tabpage(), 'still in the review tab')
   eq(0, #s.stack, 'no jump recorded')
 end)
@@ -753,6 +760,47 @@ case('files: 300 changed files open one after another', function()
   truthy((vim.uv.hrtime() - started) / 1e9 < 20, 'too slow')
   eq(3, #vim.api.nvim_tabpage_list_wins(0))
   eq(302, vim.api.nvim_buf_line_count(s.bufs.tree))
+end)
+
+case('jump: a slow server answering after the review closed does nothing', function()
+  local r, s = open({ ['a.lua'] = 'one\ntwo\n', ['lib.lua'] = 'x\ny\n' }, function(r)
+    write(r .. '/a.lua', 'one\nTWO\n')
+  end)
+  vim.api.nvim_set_current_win(s.wins.new)
+  attach(s, r, function()
+    return { loc(r .. '/lib.lua', 1) }
+  end, 300)
+  vim.api.nvim_win_set_cursor(s.wins.new, { 2, 0 })
+  local msgs = notes(function()
+    jump.definition()
+    review.stop()
+    vim.wait(600)
+  end)
+  eq({}, msgs, 'no error or message from the late answer')
+  eq(1, #vim.api.nvim_list_tabpages(), 'no walk tab opened')
+  truthy(current_name() ~= r .. '/lib.lua', 'jumped after the review was closed')
+end)
+
+case('jump: a second jump asked before the first answers still ends in a sane state', function()
+  local r, s = open({ ['a.lua'] = 'one\ntwo\n', ['lib.lua'] = 'x\ny\n' }, function(r)
+    write(r .. '/a.lua', 'one\nTWO\n')
+  end)
+  vim.api.nvim_set_current_win(s.wins.new)
+  attach(s, r, function()
+    return { loc(r .. '/lib.lua', 1) }
+  end, 150)
+  vim.api.nvim_win_set_cursor(s.wins.new, { 2, 0 })
+  jump.definition()
+  jump.definition()
+  wait_for(function()
+    return current_name() == r .. '/lib.lua'
+  end, 'no jump')
+  vim.wait(400)
+  eq(3, #vim.api.nvim_list_tabpages(), 'original, review and one walk tab')
+  for _ = 1, #s.stack do
+    jump.back()
+  end
+  eq(s.wins.new, vim.api.nvim_get_current_win(), 'back at the start after undoing every jump')
 end)
 
 -- list and picker at scale ------------------------------------------------------------
