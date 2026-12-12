@@ -1,0 +1,41 @@
+name: nvim-review CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "nvim-review/**"
+      - ".github/workflows/nvim-review-ci.yml"
+  pull_request:
+    paths:
+      - "nvim-review/**"
+      - ".github/workflows/nvim-review-ci.yml"
+
+concurrency:
+  group: nvim-review-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (Neovim ${{ matrix.neovim }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The README says Neovim >= 0.10, so test the oldest and the newest.
+        neovim: [v0.10.4, stable]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: ${{ matrix.neovim }}
+
+      - name: Show versions
+        run: |
+          nvim --version | head -1
+          git --version
+
+      - name: Test
+        run: nvim-review/test/run.sh

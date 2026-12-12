@@ -1,0 +1,4 @@
+#!/bin/sh
+# Command line for agents. See `review-nvim --help`. Needs Neovim >= 0.10.
+here=$(cd "$(dirname "$0")/.." && pwd)
+exec nvim --headless -u NONE -i NONE --cmd "set rtp+=$here" -l "$here/lua/review/cli_main.lua" "$@"
